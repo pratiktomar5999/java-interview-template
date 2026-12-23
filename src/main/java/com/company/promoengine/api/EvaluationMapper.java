@@ -86,7 +86,9 @@ public final class EvaluationMapper {
     }
 
     private static BundleComponent toComponent(BundleComponentDto dto) {
-        return new BundleComponent(dto.sku(), dto.quantity());
+        return dto == null
+                ? new BundleComponent(null, 0)
+                : new BundleComponent(dto.sku(), dto.quantity());
     }
 
     private static DiscountConfig toDiscount(DiscountConfigDto dto) {
@@ -104,7 +106,9 @@ public final class EvaluationMapper {
     }
 
     private static SpendTier toTier(SpendTierDto dto) {
-        return new SpendTier(money(dto.minSubtotal()), dto.percentage(), money(dto.amount()));
+        return dto == null
+                ? new SpendTier(null, null, null)
+                : new SpendTier(money(dto.minSubtotal()), dto.percentage(), money(dto.amount()));
     }
 
     private static ItemizedLineDto toLine(ItemizedLine line) {

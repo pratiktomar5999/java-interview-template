@@ -1,5 +1,6 @@
 package com.company.promoengine.api;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -133,6 +134,43 @@ class CartEvaluationWebTest {
                 .andExpect(jsonPath("$.title").value("Bad Request"))
                 .andExpect(jsonPath("$.detail").value("Malformed request body"))
                 .andExpect(jsonPath("$.instance").value("/api/v1/cart/evaluate"));
+    }
+
+    @Test
+    void skipsRulesWithNullTiersOrComponents() throws Exception {
+        var request = """
+                {
+                  "cart": {
+                    "cartId": "cart-null-elements",
+                    "currency": "INR",
+                    "evaluationTimestamp": "2026-03-15T10:00:00Z",
+                    "userTier": "STANDARD",
+                    "items": []
+                  },
+                  "promotions": [
+                    {
+                      "id": "P1", "name": "Null tier", "type": "TIERED_SPEND", "priority": 1,
+                      "validFrom": "2026-01-01T00:00:00Z", "validTo": "2026-12-31T23:59:59Z",
+                      "conditions": {},
+                      "discountConfig": {"tiers": [null]}
+                    },
+                    {
+                      "id": "P2", "name": "Null component", "type": "BUNDLE_FIXED_PRICE", "priority": 2,
+                      "validFrom": "2026-01-01T00:00:00Z", "validTo": "2026-12-31T23:59:59Z",
+                      "conditions": {"components": [null]},
+                      "discountConfig": {"bundlePrice": 10.00}
+                    }
+                  ]
+                }
+                """;
+        mockMvc.perform(post("/api/v1/cart/evaluate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.auditTrail[0].status").value("SKIPPED"))
+                .andExpect(jsonPath("$.auditTrail[0].reason").value(containsString("invalid configuration")))
+                .andExpect(jsonPath("$.auditTrail[1].status").value("SKIPPED"))
+                .andExpect(jsonPath("$.auditTrail[1].reason").value(containsString("invalid configuration")));
     }
 
     private void assertEvaluation(String request, String expected) throws Exception {
